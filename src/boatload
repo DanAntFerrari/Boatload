@@ -1,0 +1,177 @@
+#!/usr/bin/python3
+import sys
+import argparse,ctypes,datetime,fcntl,json,os,re,secrets,stat,time
+from pathlib import Path
+os.umask(0o077)
+base=Path(__file__).resolve().parent
+dl=Path.home()/'Downloads'
+root=dl/'boatload'
+def folder(p):
+ if p.is_symlink():raise ValueError('Link simbolico')
+ p.mkdir(exist_ok=True)
+ return p
+def target(project,area):
+ if not re.fullmatch(r'[\w][\w .-]{0,90}',project) or project.casefold() in ('cache','review','inbox'):raise ValueError('Progetto non valido')
+ if area not in ('inbox','cache','review'):raise ValueError('Area non valida')
+ return folder(folder(folder(root)/project)/area)
+import sqlite3,hashlib
+def db():
+ path=Path.home()/'Library/Application Support/com.NeatDownloadManager/NeatDB.db'
+ return sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=2)
+def note(key,event,**details):
+ with (base/'intenzioni.jsonl').open('a') as f:print(json.dumps(dict(id=key,evento=event,ora=time.time(),**details)),file=f)
+def neat(project,area,name,agent):
+ if not re.fullmatch('[a-zA-Z0-9_-]{1,32}',agent):raise ValueError()
+ watermark=db().execute('select coalesce(max(id),0) from downloads').fetchone()[0]
+ key=secrets.token_hex(16)
+ reserve(project,area,name,key,watermark,agent)
+ print(key)
+import urllib.parse as ur
+def signature(src):
+ s=src.lstat()
+ if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1 or s.st_uid!=os.getuid():raise ValueError('file non valido')
+ return [s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_birthtime]
+def bind(key,rid):
+ if not re.fullmatch('[a-f0-9]{32}',key):raise ValueError()
+ ticket=base/(key+'.ticket')
+ with (base/'lock').open('a') as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX)
+  project,area,name,ts,mark,agent,mode=json.loads(ticket.read_text())
+  if mode!='originale' or rid<=mark or not 0<=time.time()-ts<=900:raise ValueError('finestra chiusa')
+  uid=input().lower().strip()
+  if not re.fullmatch('[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}',uid):raise ValueError()
+  rows=db().execute('select id,filename,folderpath,filesize,status,firsttry,url from downloads where id>? and filename in (?,?)',(mark,name,name+'.aspx')).fetchall()
+  if len(rows)!=1:raise ValueError('ricevuta assente o ambigua')
+  i,fn,d,b,status,first,url=rows[0]
+  u=ur.urlsplit(url)
+  if i!=rid or u.scheme!='https' or not os.getenv('BOATLOAD_RECEIPT_HOST') or u.hostname!=os.getenv('BOATLOAD_RECEIPT_HOST') or ur.parse_qs(u.query).get('UniqueId')!=[uid] or status!='Complete' or first<ts-1 or Path(d)!=dl:raise ValueError('ricevuta incoerente')
+  src=dl/fn
+  sig=signature(src)
+  if sig[2]!=b or sig[-1]<max(ts,first-2) or os.path.lexists(target(project,area)/fn):raise ValueError('file incoerente o collisione')
+  temp=ticket.with_suffix('.binding')
+  with temp.open('x') as f:json.dump([project,area,fn,ts,mark,agent,dict(id=i,sig=sig)],f)
+  temp.replace(ticket)
+  note(key,'ricevuta-ui',neat_id=i)
+  print('Ricevuta verificata',i)
+def staging(project,area,name,agent):
+ if Path(name).name!=name or not name or name.startswith('.') or len(name.encode())>180 or any(ord(c)<32 for c in name):raise ValueError()
+ dest=target(project,area)/name
+ if any(os.path.lexists(f) for f in (dest,dl/name)):raise FileExistsError(name)
+ mark=db().execute('select coalesce(max(id),0) from downloads').fetchone()[0]
+ key=secrets.token_hex(16)
+ path=folder(root/'.arrivi')/key
+ path.mkdir(mode=0o700)
+ with (base/(key+'.ticket')).open('x') as f:json.dump([project,area,name,time.time(),mark,agent,'originale'],f)
+ note(key,'originale',progetto=project,area=area,assistente=agent,neat=True)
+ print(path)
+def match(key,record):
+ if len(record)==7:
+  project,area,name,ts,mark,agent,mode=record
+  if isinstance(mode,dict):
+   src=dl/name
+   if signature(src)!=mode['sig']:return 'verificare'
+   rows=db().execute("select id,folderpath,filesize,status from downloads where id>? and filename=?",(mark,name)).fetchall()
+   if len(rows)!=1 or rows[0][0]!=mode['id'] or Path(rows[0][1])!=dl or rows[0][2:]!=(mode['sig'][2],'Complete'):return 'verificare'
+   return src,mode['id'],src.lstat()
+  path=root/'.arrivi'/key
+  if mode!='originale' or path.is_symlink() or path.parent.is_symlink() or not path.is_dir():return 'verificare'
+  if time.time()-ts>86400:return 'scaduto'
+  rows=db().execute("select id,filename,folderpath,filesize,status,firsttry from downloads where id>? and rtrim(folderpath,'/')=?",(mark,str(path))).fetchall()
+  if not rows:return 'attesa'
+  if len(rows)!=1 or rows[0][1]!=name:return 'verificare'
+  rid,fn,d,b,status,first=rows[0]
+  if status!='Complete':return 'attesa'
+  src=path/name
+  s=src.lstat()
+  if not first or first<ts-2 or s.st_birthtime<ts or s.st_size!=b or time.time()-s.st_birthtime<3:return 'verificare'
+  if os.path.lexists(target(project,area)/name):return 'verificare'
+  return src,rid,s
+ project,area,name,ts,mark,agent=record
+ if time.time()-ts>86400:return 'scaduto'
+ rows=db().execute("select id,filename,folderpath,filesize,status,firsttry from downloads where id>? and (instr(filename,?)>0 or instr(url,?)>0)",(mark,key,key)).fetchall()
+ if not rows:return 'attesa'
+ if len(rows)!=1:return 'verificare'
+ rid,fn,d,b,status,first=rows[0]
+ if status!='Complete':return 'attesa'
+ if not fn or not d or Path(d)!=dl or Path(fn).name!=fn or fn.startswith('.') or first<ts-2:return 'verificare'
+ src=dl/fn
+ if not os.path.lexists(src):return 'verificare'
+ s=src.lstat()
+ if s.st_size!=b or s.st_birthtime<ts or s.st_birthtime<first-2:return 'verificare'
+ return src,rid,s
+def reserve(project,area,name,key=None,mark=None,agent="Codex"):
+ if Path(name).name!=name or name.startswith('.') or not name or len(name.encode())>180 or any(ord(c)<32 for c in name):raise ValueError('Nome non valido')
+ target(project,area)
+ key=key or secrets.token_hex(16)
+ src=dl/('boatload-'+key+'-'+name)
+ if os.path.lexists(src):raise FileExistsError()
+ record=[project,area,name,time.time()]
+ if mark is not None:record.extend([mark,agent])
+ note(key,'prenotato',progetto=project,area=area,assistente=agent,neat=mark is not None)
+ with (base/(key+'.ticket')).open('x') as f:json.dump(record,f)
+ return src
+def process(ticket):
+ record=json.loads(ticket.read_text())
+ project,area,name,ts=record[:4]
+ key=ticket.stem
+ if not re.fullmatch('[a-f0-9]{32}',key):raise ValueError()
+ src=dl/('boatload-'+key+'-'+name)
+ if src.parent!=dl or Path(name).name!=name:raise ValueError()
+ rid=None
+ if len(record)>4:
+  result=match(key,record)
+  if isinstance(result,str):return result
+  src,rid,proof=result
+ dest=target(project,area)/name
+ if not os.path.lexists(src):return 'scaduto' if time.time()-ts>86400 else 'attesa'
+ s=src.lstat()
+ if rid and proof!=s:return "verificare"
+ if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1 or s.st_uid!=os.getuid() or s.st_birthtime<ts-1 or not s.st_size or time.time()-ts>86400:return 'verificare'
+ if time.time()-s.st_mtime<3:return 'attesa'
+ import subprocess
+ busy=subprocess.run(['/usr/sbin/lsof','-t',str(src)],capture_output=True,timeout=10)
+ if busy.returncode!=1 or busy.stderr or busy.stdout:return 'attesa'
+ if src.lstat()!=s:return 'attesa'
+ if len(record)==7 and os.path.lexists(dest):return 'verificare'
+ if os.path.lexists(dest):dest=dest.with_name(key[:10]+'-'+name)
+ lib=ctypes.CDLL(None,use_errno=True)
+ if lib.renamex_np(os.fsencode(src),os.fsencode(dest),4)!=0:raise OSError(ctypes.get_errno(),'Spostamento esclusivo fallito')
+ with (base/'movimenti.jsonl').open('a') as f:print(json.dumps([time.time(),key,str(dest.relative_to(root)),s.st_size]),file=f)
+ note(key,'smistato',neat_id=rid,byte=s.st_size)
+ ticket.rename(ticket.with_suffix('.done'))
+ return 'smistati'
+def audit():
+ with (base/'lock').open('a') as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX)
+  report=dict(ora=datetime.datetime.now().isoformat(timespec='seconds'),smistati=0,errori=0,file=0,byte=0)
+  for t in base.glob('*.ticket'):
+   try:k=process(t)
+   except Exception:k='errori'
+   report[k]=report.get(k,0)+1
+  def fail(e):report['errori']+=1;report['errno']=e.errno
+  if root.is_symlink():raise ValueError()
+  for d,dirs,files in os.walk(root,onerror=fail):
+   for name in files:
+    try:
+     s=(Path(d)/name).lstat()
+     if stat.S_ISREG(s.st_mode) and not name.startswith('.'):
+      report['file']+=1;report['byte']+=s.st_size
+    except OSError:report['errori']+=1
+  report['revisione']=report['byte']>=10**10 or bool(sum(report.get(k,0) for k in ['verificare','scaduto','errori']))
+  with (base/'controlli.jsonl').open('a') as f:print(json.dumps(report),file=f)
+  return report
+def consegna(args):
+ import subprocess
+ with (base/'consegne.lock').open('a') as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX)
+  return subprocess.call([str(base/'finder-versione'),*args])
+if __name__=='__main__':
+ if sys.argv[1:2]==['consegna']:sys.exit(consegna(sys.argv[2:]))
+ p=argparse.ArgumentParser(epilog='Tag Finder: boatload consegna FILE [--precedente FILE] [--revisione]');p.add_argument('azione',choices=['dir','prenota','neat','originale','ricevuta','controlla']);p.add_argument('progetto',nargs='?');p.add_argument('nome',nargs='?');p.add_argument('--area',default='inbox');p.add_argument('--agente',default='Codex');a=p.parse_args()
+ if a.azione=='controlla':
+  result=audit();print(json.dumps(result));sys.exit(int(bool(result['errori'])))
+ elif a.azione=='ricevuta':bind(a.progetto,int(a.nome))
+ elif a.azione=='originale':staging(a.progetto,a.area,a.nome,a.agente)
+ elif a.azione=='neat':neat(a.progetto,a.area,a.nome,a.agente)
+ elif a.azione=='dir':print(target(a.progetto,a.area))
+ else:print(reserve(a.progetto,a.area,a.nome))

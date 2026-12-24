@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+import subprocess
+import argparse,os,plistlib,pathlib
+p=argparse.ArgumentParser()
+p.add_argument('file',type=pathlib.Path)
+p.add_argument('--precedente',type=pathlib.Path)
+p.add_argument('--revisione',action='store_true')
+a=p.parse_args()
+key='com.apple.metadata:_kMDItemUserTags'
+def read(f):
+ if f.is_symlink() or not f.is_file():raise ValueError(f)
+ return plistlib.loads(bytes.fromhex(subprocess.check_output(["/usr/bin/xattr","-px",key,f.absolute()]).decode())) if key in subprocess.check_output(["/usr/bin/xattr",f.absolute()]).decode().splitlines() else []
+def save(f,t):
+ if read(f)!=t:subprocess.check_call(["/usr/bin/xattr","-wx",key,plistlib.dumps(t,fmt=plistlib.FMT_BINARY).hex(),f.absolute()])
+ if read(f)!=t:raise RuntimeError('Verifica fallita')
+def without(t,n):return [v for v in t if v.split('\n')[0]!=n]
+u='Ultima versione'
+r='In revisione'
+t=read(a.file)
+old=a.precedente
+if old and old.samefile(a.file):old=None
+if old:o=read(old)
+t=without(t,u)+[u+'\n3']
+if a.revisione:t=without(t,r)+[r+'\n5']
+save(a.file,t)
+if old:save(old,without(o,u))
+print('Tag verificati')

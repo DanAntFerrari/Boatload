@@ -1,0 +1,13 @@
+*
+!/.gitignore
+!/README.md
+!/CHANGELOG.md
+!/docs/
+!/docs/*.md
+!/src/
+!/src/boatload
+!/src/finder-versione
+!/src/dashboard.py
+!/src/Menu.swift
+!/tests/
+!/tests/*.py
