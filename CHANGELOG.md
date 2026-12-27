@@ -9,9 +9,15 @@ Prima raccolta dei sorgenti distribuibili. Lo storico precedente è ricostruito 
 - Monitoraggio dalla barra dei menu.
 - Trasferimento del tag Ultima versione e conservazione di In revisione.
 - Separazione della configurazione locale e test con dati sintetici.
+- Guida bilingue e licenza proprietaria.
 
 ## Prossimi passi
 
 - Verificare installazione e ripristino su un secondo Mac.
 - Aggiungere prove su ricevute simulate, collisioni e interruzioni.
-- Valutare una licenza esplicita per le prossime versioni.
+
+## English
+
+Initial development snapshot with project folders, download reservations, optional Neat receipts, menu bar status, Finder tags and isolated tests. Includes bilingual documentation and a proprietary license.
+
+Next steps include testing installation and recovery on another Mac, simulated receipts, collisions and interruptions.

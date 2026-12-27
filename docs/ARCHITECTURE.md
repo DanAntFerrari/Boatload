@@ -12,3 +12,12 @@ Controllare i file nell’indice Git e la cronologia, l’identità pubblica dei
 ## Come mantenere la versione
 
 Modificare i sorgenti qui, aggiungere una prova ripetibile, aggiornare il changelog e verificare la differenza rispetto all’installazione prima di distribuirla. Mantenere separati i parametri privati. Non copiare la directory operativa nel repository.
+
+## Components and privacy
+
+- `src/boatload` handles folders, reservations, receipts and deliveries. The `controlla` command can move reserved downloads.
+- `src/finder-versione` reads and verifies Finder extended attributes. Deliveries run serially. Check both files after an interruption because writes are separate.
+- `src/Menu.swift` and `src/dashboard.py` display status. They expect a local deployment under `~/.local/share/boatload` and separately configured services. The repository installs no launch agents. The Space entry is optional.
+- Optional Neat Download Manager support depends on its local database schema. For unchanged filenames, set `BOATLOAD_RECEIPT_HOST` to the authorized lowercase HTTPS hostname only. Without it, receipt validation fails. The service prefix `BOATLOAD_JOB_PREFIX` defaults to `local.` including the dot.
+
+Keep logs, receipts, download URLs, private settings and real screenshots out of Git. Use synthetic data in issues. Check the staged changes, history and public author identity before publishing. Update tests and the changelog with changes. Deployment is separate.
