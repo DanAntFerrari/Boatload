@@ -9,7 +9,7 @@ Prima raccolta dei sorgenti distribuibili. Lo storico precedente è ricostruito 
 - Monitoraggio dalla barra dei menu.
 - Trasferimento del tag Ultima versione e conservazione di In revisione.
 - Separazione della configurazione locale e test con dati sintetici.
-- Guida bilingue e licenza proprietaria.
+- Guida bilingue e passaggio alla [licenza MIT](LICENSE).
 
 ## Prossimi passi
 
@@ -18,6 +18,6 @@ Prima raccolta dei sorgenti distribuibili. Lo storico precedente è ricostruito 
 
 ## English
 
-Initial development snapshot with project folders, download reservations, optional Neat receipts, menu bar status, Finder tags and isolated tests. Includes bilingual documentation and a proprietary license.
+Initial development snapshot with project folders, download reservations, optional Neat receipts, menu bar status, Finder tags and isolated tests. Added bilingual documentation and switched to the [MIT license](LICENSE).
 
 Next steps include testing installation and recovery on another Mac, simulated receipts, collisions and interruptions.

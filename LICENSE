@@ -1,20 +1,21 @@
-Boatload — Licenza proprietaria / Proprietary license
-Copyright © 2026 DanAntFerrari. Tutti i diritti riservati / All rights reserved.
+MIT License
 
-Italiano
+Copyright (c) 2026 DanAntFerrari
 
-Il codice e la documentazione sono riservati al titolare e alle persone
-autorizzate per iscritto, nei limiti dell'autorizzazione ricevuta.
-Qualsiasi altro uso, modifica, copia o distribuzione richiede il previo
-consenso scritto del titolare. Restano salvi i diritti previsti dalla
-legge applicabile e dai termini di GitHub, inclusi la visualizzazione
-e il fork su GitHub del repository pubblico.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-English
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-The code and documentation are reserved for the copyright holder and
-people authorized in writing, within the scope of that authorization.
-Any other use, modification, copying or distribution requires the holder's
-prior written consent. Rights under applicable law and GitHub's terms
-remain unaffected, including viewing and forking the public repository
-on GitHub.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

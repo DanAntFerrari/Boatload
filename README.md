@@ -62,10 +62,14 @@ swiftc -typecheck src/Menu.swift
 
 ## Uso locale / Local use
 
-Per l’uso autorizzato copia i due eseguibili insieme in una cartella privata fuori da Git. I registri accanto ai programmi possono contenere nomi e percorsi. In caso di interruzione controlla i tag di entrambi i file. Le due scritture sono separate.
+Copia i due eseguibili insieme in una cartella privata fuori da Git. I registri accanto ai programmi possono contenere nomi e percorsi. In caso di interruzione controlla i tag di entrambi i file. Le due scritture sono separate.
 
-For authorized use, copy both executables together into a private directory outside Git. Logs beside the programs can contain filenames and paths. If interrupted, check both files because tag updates are separate writes.
+Copy both executables together into a private directory outside Git. Logs beside the programs can contain filenames and paths. If interrupted, check both files because tag updates are separate writes.
 
 [Architettura e privacy / Architecture and privacy](docs/ARCHITECTURE.md) · [Storico / Changelog](CHANGELOG.md)
 
-**Licenza proprietaria / Proprietary license** · [Condizioni d’uso / Terms of use](LICENSE)
+## Licenza MIT / MIT License
+
+Puoi usare, modificare e distribuire Boatload anche per scopi commerciali. Includi l’avviso di copyright e il testo della [licenza MIT](LICENSE) in tutte le copie o parti sostanziali del software. Il software è fornito senza garanzie.
+
+You may use, modify and distribute Boatload, including for commercial purposes. Include the copyright notice and the [MIT license](LICENSE) in all copies or substantial portions of the software. The software is provided without warranty.
